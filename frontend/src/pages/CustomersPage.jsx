@@ -85,7 +85,7 @@ export default function CustomersPage() {
 
   const openCreate = () => {
     setEditItem(null);
-    setForm({ name: "", address: "", phone: "", email: "", package_name: "Paket 10 Mbps", package_price: 150000, router_id: "", olt_id: "", pppoe_username: "", due_date: 20, branch_id: branches[0]?.branch_id || "", notes: "" });
+    setForm({ name: "", address: "", phone: "", email: "", package_name: "Paket 10 Mbps", package_price: 150000, router_id: "", olt_id: "", pppoe_username: "", due_date: 20, branch_id: branches[0]?.branch_id || "", notes: "", connection_type: "ftth", ap_name: "" });
     setDialogOpen(true);
   };
 
