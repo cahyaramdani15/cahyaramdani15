@@ -337,6 +337,30 @@ def main():
             current_tester.test_olts_list()
             current_tester.test_router_monitoring()
             current_tester.test_olt_monitoring()
+            # NEW: PPPoE Management Tests
+            current_tester.test_pppoe_endpoints()
+            current_tester.test_pppoe_actions() 
+            current_tester.test_onu_endpoints()
+    
+    # Test public endpoints separately (only once, not per user)
+    print(f"\n\n{'='*60}")
+    print("🌐 TESTING PUBLIC ENDPOINTS (No Authentication)")
+    print(f"{'='*60}")
+    public_tester = NetCoreAPITester()
+    public_tester.test_public_endpoints()
+    
+    # Add public test results to summary
+    if public_tester.tests_run > 0:
+        public_result = {
+            "user": "Public (No Auth)",
+            "email": "N/A",
+            "role": "public",
+            "tests_run": public_tester.tests_run,
+            "tests_passed": public_tester.tests_passed,
+            "failed_tests": public_tester.failed_tests,
+            "success_rate": round((public_tester.tests_passed / public_tester.tests_run * 100), 1)
+        }
+        all_test_results.append(public_result)
         
         test_result = {
             "user": role_name,
