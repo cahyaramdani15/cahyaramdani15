@@ -211,6 +211,82 @@ class NetCoreAPITester:
             200
         )
 
+    # NEW PPPoE Management Tests
+    def test_pppoe_endpoints(self):
+        """Test PPPoE management endpoints"""
+        print("\n🔌 Testing PPPoE Management APIs...")
+        
+        # Test PPPoE secrets list (should be enriched with customer info)
+        success1, _ = self.run_test("GET PPPoE Secrets", "GET", "pppoe", 200)
+        
+        # Test active PPPoE sessions
+        success2, _ = self.run_test("GET PPPoE Active Sessions", "GET", "pppoe/active", 200)
+        
+        # Test PPPoE profiles  
+        success3, _ = self.run_test("GET PPPoE Profiles", "GET", "pppoe-profiles", 200)
+        
+        return success1 and success2 and success3
+
+    def test_pppoe_actions(self):
+        """Test PPPoE action endpoints"""
+        print("\n⚡ Testing PPPoE Actions...")
+        
+        # First get some PPPoE accounts to test actions on
+        success, pppoe_data = self.run_test("GET PPPoE for Actions", "GET", "pppoe", 200)
+        if success and pppoe_data and len(pppoe_data) > 0:
+            pppoe_id = pppoe_data[0].get('pppoe_id')
+            if pppoe_id:
+                print(f"   Testing actions on PPPoE ID: {pppoe_id}")
+                # Test disconnect (this is mocked but should work)
+                return self.run_test("POST PPPoE Disconnect", "POST", f"pppoe/{pppoe_id}/disconnect", 200)
+        print("   ⚠️  No PPPoE accounts found for action testing")
+        return True, {}  # Not a failure if no data exists
+
+    # NEW Public Endpoints Tests (No Authentication Required)
+    def test_public_endpoints(self):
+        """Test public endpoints that don't require authentication"""
+        print("\n🌐 Testing Public APIs (No Auth)...")
+        
+        # Temporarily remove token for public tests
+        temp_token = self.token
+        self.token = None
+        
+        try:
+            # Test public packages
+            success1, packages = self.run_test("GET Public Packages", "GET", "public/packages", 200)
+            
+            # Test coverage check with Menteng district as specified in requirements
+            success2, coverage = self.run_test("POST Coverage Check (Menteng)", "POST", "public/check-coverage", 200, 
+                         data={"district": "Menteng", "village": ""})
+            
+            # Test public registration
+            reg_data = {
+                "name": f"Test User {datetime.now().strftime('%H%M%S')}",
+                "phone": "08123456789",
+                "email": "test@netcore.id",
+                "address": "Test Address Jakarta",
+                "district": "Menteng",
+                "village": "Menteng",
+                "package_id": packages[0].get('package_id') if packages and len(packages) > 0 else "test_pkg",
+                "connection_type": "ftth",
+                "notes": "API Test Registration"
+            }
+            success3, reg_response = self.run_test("POST Public Registration", "POST", "public/register", 200, data=reg_data)
+            
+            return success1 and success2 and success3
+            
+        finally:
+            # Restore token
+            self.token = temp_token
+
+    # NEW ONU Management Tests
+    def test_onu_endpoints(self):
+        """Test ONU management endpoints (should be enriched with customer data)"""
+        print("\n📡 Testing ONU Management APIs...")
+        
+        # Test ONU list - should be enriched with customer info as per requirements
+        return self.run_test("GET ONUs (Enriched)", "GET", "onus", 200)
+
 def main():
     print("🚀 NetCore ISP Management System - Backend API Test")
     print("=" * 60)
