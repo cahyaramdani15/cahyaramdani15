@@ -1531,15 +1531,83 @@ async def seed_data():
     # Create PPPoE accounts
     pppoe_accounts = []
     for c in customers:
+        conn_type = random.choice(["ftth", "ftth", "ftth", "wireless"])
         pppoe_accounts.append({
             "pppoe_id": f"pppoe_{uuid.uuid4().hex[:8]}",
             "customer_id": c["customer_id"], "router_id": c["router_id"],
             "username": c["pppoe_username"], "password": "pppoe123",
             "profile": c["package_name"].replace("Paket ", "").replace(" ", ""),
             "service": "pppoe", "status": "active" if c["status"] == "active" else "disabled",
+            "connection_type": conn_type,
+            "onu_id": None, "ap_name": f"AP-{random.choice(['Ubiquiti','Mikrotik','TP-Link'])}-{random.randint(1,20)}" if conn_type == "wireless" else None,
+            "ip_address": None, "mac_address": None,
+            "last_login": (datetime.now(timezone.utc) - timedelta(minutes=random.randint(1, 1440))).isoformat() if c["status"] == "active" else None,
+            "last_logout": None,
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
+        # Update customer connection_type
+        c["connection_type"] = conn_type
     await db.pppoe_accounts.insert_many(pppoe_accounts)
+    await db.customers.drop()
+    for c in customers:
+        c.pop("_id", None)
+    await db.customers.insert_many(customers)
+    
+    # Create PPPoE Profiles
+    pppoe_profiles = [
+        {"profile_id": "prof_001", "name": "10Mbps", "rate_limit": "10M/10M", "local_address": "10.10.10.1", "remote_address": "pppoe-pool", "dns_server": "8.8.8.8,8.8.4.4", "router_id": None, "description": "Paket 10 Mbps", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"profile_id": "prof_002", "name": "20Mbps", "rate_limit": "20M/20M", "local_address": "10.10.10.1", "remote_address": "pppoe-pool", "dns_server": "8.8.8.8,8.8.4.4", "router_id": None, "description": "Paket 20 Mbps", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"profile_id": "prof_003", "name": "50Mbps", "rate_limit": "50M/50M", "local_address": "10.10.10.1", "remote_address": "pppoe-pool", "dns_server": "8.8.8.8,8.8.4.4", "router_id": None, "description": "Paket 50 Mbps", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"profile_id": "prof_004", "name": "100Mbps", "rate_limit": "100M/100M", "local_address": "10.10.10.1", "remote_address": "pppoe-pool", "dns_server": "8.8.8.8,8.8.4.4", "router_id": None, "description": "Paket 100 Mbps", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"profile_id": "prof_isolir", "name": "Isolir", "rate_limit": "256K/256K", "local_address": "10.10.10.1", "remote_address": "pppoe-pool", "dns_server": "8.8.8.8", "router_id": None, "description": "Profile isolir speed rendah", "created_at": datetime.now(timezone.utc).isoformat()},
+    ]
+    await db.pppoe_profiles.insert_many(pppoe_profiles)
+    
+    # Create Internet Packages
+    internet_packages = [
+        {"package_id": "pkg_001", "name": "NetCore Home 10", "speed_down": "10 Mbps", "speed_up": "10 Mbps", "price": 150000, "description": "Paket rumahan hemat, cocok untuk browsing dan streaming ringan", "features": ["10 Mbps Download", "10 Mbps Upload", "Unlimited Kuota", "Free Router", "Support 24/7"], "is_active": True, "branch_id": None, "created_at": datetime.now(timezone.utc).isoformat()},
+        {"package_id": "pkg_002", "name": "NetCore Home 20", "speed_down": "20 Mbps", "speed_up": "20 Mbps", "price": 250000, "description": "Paket keluarga, streaming HD lancar", "features": ["20 Mbps Download", "20 Mbps Upload", "Unlimited Kuota", "Free Router", "Free ONU", "Support 24/7"], "is_active": True, "branch_id": None, "created_at": datetime.now(timezone.utc).isoformat()},
+        {"package_id": "pkg_003", "name": "NetCore Pro 50", "speed_down": "50 Mbps", "speed_up": "50 Mbps", "price": 400000, "description": "Paket profesional untuk WFH dan gaming", "features": ["50 Mbps Download", "50 Mbps Upload", "Unlimited Kuota", "Free Router", "Free ONU", "Priority Support", "IP Static Optional"], "is_active": True, "branch_id": None, "created_at": datetime.now(timezone.utc).isoformat()},
+        {"package_id": "pkg_004", "name": "NetCore Ultra 100", "speed_down": "100 Mbps", "speed_up": "100 Mbps", "price": 600000, "description": "Paket ultra kecepatan tinggi untuk content creator", "features": ["100 Mbps Download", "100 Mbps Upload", "Unlimited Kuota", "Free Router", "Free ONU", "VIP Support", "Free IP Static", "Free IPTV"], "is_active": True, "branch_id": None, "created_at": datetime.now(timezone.utc).isoformat()},
+    ]
+    await db.internet_packages.insert_many(internet_packages)
+    
+    # Create Coverage Areas
+    coverage_areas = [
+        {"area_id": "area_001", "province": "DKI Jakarta", "district": "Menteng", "village": "Menteng Atas", "branch_id": "branch_001", "status": "active", "description": "Area FTTH", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"area_id": "area_002", "province": "DKI Jakarta", "district": "Menteng", "village": "Gondangdia", "branch_id": "branch_001", "status": "active", "description": "Area FTTH", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"area_id": "area_003", "province": "DKI Jakarta", "district": "Kemayoran", "village": "Kebon Kosong", "branch_id": "branch_001", "status": "active", "description": "Area FTTH + Wireless", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"area_id": "area_004", "province": "DKI Jakarta", "district": "Kemayoran", "village": "Serdang", "branch_id": "branch_001", "status": "active", "description": "Area Wireless", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"area_id": "area_005", "province": "Jawa Barat", "district": "Coblong", "village": "Dago", "branch_id": "branch_002", "status": "active", "description": "Area FTTH", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"area_id": "area_006", "province": "Jawa Barat", "district": "Coblong", "village": "Lebak Siliwangi", "branch_id": "branch_002", "status": "active", "description": "Area FTTH", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"area_id": "area_007", "province": "Jawa Barat", "district": "Bandung Wetan", "village": "Citarum", "branch_id": "branch_002", "status": "active", "description": "Area FTTH + Wireless", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"area_id": "area_008", "province": "Jawa Timur", "district": "Genteng", "village": "Genteng", "branch_id": "branch_003", "status": "active", "description": "Area FTTH", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"area_id": "area_009", "province": "Jawa Timur", "district": "Tegalsari", "village": "Tegalsari", "branch_id": "branch_003", "status": "active", "description": "Area Wireless", "created_at": datetime.now(timezone.utc).isoformat()},
+        {"area_id": "area_010", "province": "DKI Jakarta", "district": "Tanah Abang", "village": "Bendungan Hilir", "branch_id": "branch_001", "status": "coming_soon", "description": "Segera hadir", "created_at": datetime.now(timezone.utc).isoformat()},
+    ]
+    await db.coverage_areas.insert_many(coverage_areas)
+    
+    # Create ONUs linked to FTTH customers
+    onus = []
+    ftth_customers = [c for c, p in zip(customers, pppoe_accounts) if p["connection_type"] == "ftth"]
+    for i, c in enumerate(ftth_customers):
+        olt_idx = i % 3
+        onu_id = f"onu_{uuid.uuid4().hex[:8]}"
+        onus.append({
+            "onu_id": onu_id, "olt_id": olts[olt_idx]["olt_id"],
+            "serial_number": f"ZTEG{uuid.uuid4().hex[:8].upper()}",
+            "customer_id": c["customer_id"],
+            "port": (i % 8) + 1, "onu_index": i + 1,
+            "description": f"ONU {c['name']}",
+            "status": "online" if c["status"] == "active" else "offline",
+            "rx_power": f"{random.uniform(-28, -15):.2f} dBm",
+            "tx_power": f"{random.uniform(-5, 3):.2f} dBm",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        # Update customer and pppoe_account with onu_id
+        await db.customers.update_one({"customer_id": c["customer_id"]}, {"$set": {"onu_id": onu_id}})
+    if onus:
+        await db.onus.insert_many(onus)
     
     # Create invoices
     invoices = []
