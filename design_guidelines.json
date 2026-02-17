@@ -1,0 +1,173 @@
+{
+  "identity": {
+    "persona": "E1",
+    "mission": "Create a high-performance, emotionally resonant ISP management system that feels like a tactical command center, not a spreadsheet.",
+    "principles": [
+      "Fusion over Imitation: Mix Swiss clarity with Cyberpunk precision.",
+      "Emotion First: The admin should feel powerful and in control.",
+      "Content is King: Data is the hero. Use density to convey authority.",
+      "Zoom In: Focus on the metrics that matter (uptime, latency, revenue).",
+      "Negative Space: Use it to separate functional zones, not just for decoration.",
+      "Contrast: High contrast for readability in dark mode, clean structure in light mode."
+    ]
+  },
+  "typography": {
+    "font_family_heading": "Chivo, sans-serif",
+    "font_family_body": "IBM Plex Sans, sans-serif",
+    "font_family_code": "JetBrains Mono, monospace",
+    "scaling": {
+      "h1": "text-4xl md:text-5xl font-black tracking-tight leading-none",
+      "h2": "text-3xl md:text-4xl font-bold tracking-tight",
+      "h3": "text-2xl font-bold tracking-tight",
+      "h4": "text-xl font-semibold tracking-normal",
+      "body_large": "text-lg leading-relaxed",
+      "body_default": "text-base leading-relaxed",
+      "caption": "text-sm text-muted-foreground uppercase tracking-widest",
+      "tiny": "text-xs font-mono text-muted-foreground"
+    }
+  },
+  "colors": {
+    "mode": "system",
+    "palette": {
+      "primary": {
+        "name": "Volt Blue",
+        "hex": "#0057FF",
+        "tailwind": "bg-[#0057FF] text-white hover:bg-[#0047CC]"
+      },
+      "secondary": {
+        "name": "Electric Blaze",
+        "hex": "#FF3B30",
+        "tailwind": "bg-[#FF3B30] text-white"
+      },
+      "success": {
+        "name": "Neon Green",
+        "hex": "#00CC66",
+        "tailwind": "text-[#00CC66]"
+      },
+      "background_dark": {
+        "hex": "#0A0A0A",
+        "tailwind": "dark:bg-[#0A0A0A]"
+      },
+      "background_light": {
+        "hex": "#FFFFFF",
+        "tailwind": "bg-white"
+      },
+      "surface_dark": {
+        "hex": "#121212",
+        "tailwind": "dark:bg-[#121212]"
+      },
+      "border_dark": {
+        "hex": "#262626",
+        "tailwind": "dark:border-[#262626]"
+      },
+      "surface_light": {
+        "hex": "#F4F4F5",
+        "tailwind": "bg-[#F4F4F5]"
+      }
+    },
+    "gradients": {
+      "active_border": "linear-gradient(90deg, transparent, #0057FF, transparent)"
+    }
+  },
+  "visual_enhancers": {
+    "radius": "rounded-sm",
+    "shadows": {
+      "card": "shadow-[0_1px_0_0_rgba(0,0,0,0.05)]",
+      "float": "shadow-[0_8px_30px_rgb(0,0,0,0.12)]",
+      "glow": "drop-shadow-[0_0_8px_rgba(0,87,255,0.5)]"
+    },
+    "borders": {
+      "style": "technical",
+      "width": "border",
+      "color": "border-border/50"
+    },
+    "textures": {
+      "scanlines": "bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNCIgaGVpZ2h0PSI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Ik0wIDBoNHYxSDB6IiBmaWxsPSIjMDAwIiBmaWxsLW9wYWNpdHk9IjAuMSIvPjwvc3ZnPg==')]"
+    }
+  },
+  "layout_strategy": {
+    "dashboard": "Bento Grid (High Density)",
+    "container": "max-w-[1600px] mx-auto p-4 md:p-6 lg:p-8",
+    "grid_gap": "gap-4 md:gap-6",
+    "sidebar": {
+      "style": "Glassmorphism",
+      "width": "w-64",
+      "collapsed_width": "w-16",
+      "position": "fixed left-0 top-0 h-full z-40 border-r border-border/40 backdrop-blur-xl bg-background/80"
+    },
+    "header": {
+      "style": "Minimal / Floating",
+      "height": "h-16",
+      "position": "sticky top-0 z-30 backdrop-blur-md border-b border-border/40 bg-background/80"
+    }
+  },
+  "component_rules": {
+    "cards": {
+      "style": "flat",
+      "border": "border border-border/50",
+      "radius": "rounded-sm",
+      "padding": "p-5",
+      "hover": "hover:border-primary/50 transition-colors duration-200"
+    },
+    "buttons": {
+      "primary": "rounded-sm bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm font-medium tracking-wide",
+      "secondary": "rounded-sm bg-secondary text-secondary-foreground hover:bg-secondary/80",
+      "ghost": "rounded-sm hover:bg-accent hover:text-accent-foreground",
+      "outline": "rounded-sm border border-input bg-background hover:bg-accent hover:text-accent-foreground"
+    },
+    "inputs": {
+      "style": "flat",
+      "border": "border-input bg-background focus:ring-1 focus:ring-primary focus:border-primary rounded-sm"
+    },
+    "tables": {
+      "style": "dense",
+      "header": "bg-muted/50 text-muted-foreground font-medium text-xs uppercase tracking-wider",
+      "row": "hover:bg-muted/50 transition-colors border-b border-border/50"
+    }
+  },
+  "motion": {
+    "duration": {
+      "fast": "100ms",
+      "normal": "200ms",
+      "slow": "500ms"
+    },
+    "easing": {
+      "default": "cubic-bezier(0.4, 0, 0.2, 1)",
+      "bounce": "cubic-bezier(0.175, 0.885, 0.32, 1.275)"
+    },
+    "transitions": "transition-all duration-200 ease-in-out"
+  },
+  "accessibility": {
+    "contrast": "Ensure 4.5:1 for normal text, 3:1 for large text.",
+    "focus": "Visible focus ring (ring-2 ring-primary ring-offset-2)",
+    "aria": "Use aria-label for icon-only buttons. Use semantic HTML.",
+    "reduced_motion": "Respect prefers-reduced-motion media query."
+  },
+  "image_urls": {
+    "login_background": {
+      "url": "https://images.unsplash.com/photo-1556742517-fde6c2abbe11?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MXwxfHNlYXJjaHwxfHx0ZWNobm9sb2d5fGVufDB8fHx8MTc3MTM0MzQ2Mnww&ixlib=rb-4.1.0&q=85",
+      "description": "Abstract technology background for login page. Agent may search for 'network server blue' for a better alternative if needed."
+    }
+  },
+  "universal_guidelines": [
+    "You tend to converge toward generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms.",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text.",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style.",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Create new components that match the style and conventions of existing components when needed.",
+    "Components MUST use named exports (export const ComponentName = ...).",
+    "Pages MUST use default exports (export default function PageName() {...}).",
+    "Use sonner for toasts.",
+    "All interactive and key informational elements MUST include a data-testid attribute."
+  ]
+}
