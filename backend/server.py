@@ -650,12 +650,24 @@ async def olt_monitoring(olt_id: str, request: Request):
         ]
     }
 
-# ==================== ONU ENDPOINTS ====================
+# ==================== ONU ENDPOINTS (ENHANCED) ====================
 
 @onus_router.get("")
-async def list_onus(request: Request):
+async def list_onus(request: Request, olt_id: Optional[str] = None, status: Optional[str] = None, search: Optional[str] = None):
     await get_current_user(request)
-    onus = await db.onus.find({}, {"_id": 0}).to_list(1000)
+    query = {}
+    if olt_id:
+        query["olt_id"] = olt_id
+    if status:
+        query["status"] = status
+    onus = await db.onus.find(query, {"_id": 0}).to_list(5000)
+    # Enrich with customer data
+    for onu in onus:
+        if onu.get("customer_id"):
+            cust = await db.customers.find_one({"customer_id": onu["customer_id"]}, {"_id": 0, "name": 1, "phone": 1, "package_name": 1, "status": 1, "pppoe_username": 1})
+            onu["customer"] = cust or {}
+    if search:
+        onus = [o for o in onus if search.lower() in o.get("serial_number", "").lower() or search.lower() in o.get("customer", {}).get("name", "").lower()]
     return onus
 
 @onus_router.post("")
@@ -672,14 +684,35 @@ async def create_onu(data: ONUCreate, request: Request):
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.onus.insert_one(doc)
+    # Update customer's onu_id if linked
+    if data.customer_id:
+        await db.customers.update_one({"customer_id": data.customer_id}, {"$set": {"onu_id": onu_id, "connection_type": "ftth"}})
     await log_activity(admin["user_id"], "create_onu", f"Added ONU {data.serial_number}", "onu", onu_id)
     return {k: v for k, v in doc.items() if k != "_id"}
+
+@onus_router.get("/{onu_id}")
+async def get_onu(onu_id: str, request: Request):
+    await get_current_user(request)
+    onu = await db.onus.find_one({"onu_id": onu_id}, {"_id": 0})
+    if not onu:
+        raise HTTPException(status_code=404, detail="ONU not found")
+    if onu.get("customer_id"):
+        cust = await db.customers.find_one({"customer_id": onu["customer_id"]}, {"_id": 0})
+        onu["customer"] = cust or {}
+    return onu
 
 @onus_router.put("/{onu_id}")
 async def update_onu(onu_id: str, request: Request):
     admin = await require_role(request, ["super_admin", "admin_cabang", "teknisi"])
     body = await request.json()
     body["updated_at"] = datetime.now(timezone.utc).isoformat()
+    # If customer_id changed, update customer's onu_id
+    if "customer_id" in body:
+        old = await db.onus.find_one({"onu_id": onu_id}, {"_id": 0})
+        if old and old.get("customer_id") and old["customer_id"] != body.get("customer_id"):
+            await db.customers.update_one({"customer_id": old["customer_id"]}, {"$set": {"onu_id": None}})
+        if body["customer_id"]:
+            await db.customers.update_one({"customer_id": body["customer_id"]}, {"$set": {"onu_id": onu_id, "connection_type": "ftth"}})
     await db.onus.update_one({"onu_id": onu_id}, {"$set": body})
     await log_activity(admin["user_id"], "update_onu", f"Updated ONU {onu_id}", "onu", onu_id)
     return await db.onus.find_one({"onu_id": onu_id}, {"_id": 0})
@@ -687,8 +720,41 @@ async def update_onu(onu_id: str, request: Request):
 @onus_router.delete("/{onu_id}")
 async def delete_onu(onu_id: str, request: Request):
     admin = await require_role(request, ["super_admin", "admin_cabang"])
+    onu = await db.onus.find_one({"onu_id": onu_id}, {"_id": 0})
+    if onu and onu.get("customer_id"):
+        await db.customers.update_one({"customer_id": onu["customer_id"]}, {"$set": {"onu_id": None}})
     await db.onus.delete_one({"onu_id": onu_id})
     return {"message": "ONU deleted"}
+
+@onus_router.post("/{onu_id}/reboot")
+async def reboot_onu(onu_id: str, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang", "teknisi"])
+    onu = await db.onus.find_one({"onu_id": onu_id}, {"_id": 0})
+    if not onu:
+        raise HTTPException(status_code=404, detail="ONU not found")
+    await log_activity(admin["user_id"], "reboot_onu", f"Rebooted ONU {onu.get('serial_number')}", "onu", onu_id)
+    return {"message": f"ONU {onu.get('serial_number')} sedang di-reboot"}
+
+@onus_router.post("/{onu_id}/enable")
+async def enable_onu(onu_id: str, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang"])
+    onu = await db.onus.find_one({"onu_id": onu_id}, {"_id": 0})
+    if not onu:
+        raise HTTPException(status_code=404, detail="ONU not found")
+    import random
+    await db.onus.update_one({"onu_id": onu_id}, {"$set": {"status": "online", "rx_power": f"{random.uniform(-28, -15):.2f} dBm", "updated_at": datetime.now(timezone.utc).isoformat()}})
+    await log_activity(admin["user_id"], "enable_onu", f"Enabled ONU {onu.get('serial_number')}", "onu", onu_id)
+    return {"message": f"ONU {onu.get('serial_number')} enabled"}
+
+@onus_router.post("/{onu_id}/disable")
+async def disable_onu(onu_id: str, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang"])
+    onu = await db.onus.find_one({"onu_id": onu_id}, {"_id": 0})
+    if not onu:
+        raise HTTPException(status_code=404, detail="ONU not found")
+    await db.onus.update_one({"onu_id": onu_id}, {"$set": {"status": "offline", "updated_at": datetime.now(timezone.utc).isoformat()}})
+    await log_activity(admin["user_id"], "disable_onu", f"Disabled ONU {onu.get('serial_number')}", "onu", onu_id)
+    return {"message": f"ONU {onu.get('serial_number')} disabled"}
 
 # ==================== CUSTOMERS ENDPOINTS ====================
 
