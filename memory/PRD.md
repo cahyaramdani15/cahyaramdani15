@@ -1,76 +1,74 @@
 # NetCore ISP Management System - PRD
 
 ## Original Problem Statement
-Build a comprehensive ISP management system (RT RW Net) called "NetCore ISP Management System" with:
-- Multi MikroTik Router management
-- Multi OLT (GPON/EPON) management
-- Customer management
-- Billing & Payment system (Manual + Midtrans)
-- Auto-isolation
-- Real-time monitoring (mocked for MVP)
-- Customer portal
-- Dashboard Admin
-- Role-based access (Super Admin, Admin Cabang, Teknisi, Pelanggan)
-- Google OAuth + JWT authentication
-- Dark/Light mode
+Build comprehensive ISP management system (RT RW Net) "NetCore ISP Management System"
 
 ## Architecture
-- **Frontend**: React + Tailwind CSS + Shadcn UI + Recharts
-- **Backend**: FastAPI (Python)
-- **Database**: MongoDB
-- **Auth**: JWT + Google OAuth (Emergent Auth)
-- **Payment**: Midtrans infrastructure (manual payments active)
-
-## User Personas
-1. **Super Admin** - Full access, multi-branch management
-2. **Admin Cabang** - Branch-level customer/billing management
-3. **Teknisi** - Monitoring and technical operations
-4. **Pelanggan** - Self-service portal
+- Frontend: React + Tailwind CSS + Shadcn UI + Recharts
+- Backend: FastAPI (Python)
+- Database: MongoDB
+- Auth: JWT + Google OAuth (Emergent Auth)
 
 ## What's Been Implemented (Feb 2026)
-- [x] JWT + Google OAuth authentication
-- [x] Role-based access control (4 roles)
-- [x] Dashboard with real-time stats and charts
-- [x] Customer CRUD with search/filter
-- [x] MikroTik Router management with mock monitoring
-- [x] OLT management with mock ONU monitoring
-- [x] Invoice/Billing system with monthly generation
-- [x] Payment recording (manual: cash, transfer, e-wallet)
-- [x] Customer portal (status, bills, bandwidth, complaints)
-- [x] Auto-isolation check system
-- [x] Branch management
-- [x] User management
-- [x] Activity logs
-- [x] Ticket/complaint system
-- [x] Dark/Light mode toggle
-- [x] Mobile responsive design
-- [x] Seed data (20 customers, 5 routers, 3 OLTs, 3 branches)
+
+### Phase 1 (MVP)
+- JWT + Google OAuth authentication
+- Role-based access (Super Admin, Admin Cabang, Teknisi, Pelanggan)
+- Dashboard with stats & charts
+- Customer CRUD with search/filter
+- MikroTik Router management with mock monitoring
+- OLT management with mock monitoring
+- Invoice/Billing with monthly generation
+- Payment recording (cash/transfer/e-wallet)
+- Customer portal
+- Dark/Light mode
+
+### Phase 2 (Current)
+- **PPPoE Management** (Full):
+  - Secrets: list, add, edit, delete, enable/disable, disconnect
+  - Active sessions: real-time monitoring with bandwidth info
+  - Profiles: CRUD for speed profiles (10M, 20M, 50M, 100M, Isolir)
+  - Profile change from table dropdown
+  - Connection type tracking (FTTH/ONU vs Wireless/AP)
+- **ONU Management** (Enhanced):
+  - ONU listing with customer mapping
+  - Enable/Disable/Reboot ONU
+  - Power levels (RX/TX)
+- **Customer Enhancement**:
+  - Connection type (FTTH/Wireless) visible in table
+  - AP name field for wireless customers
+- **Public Website** (/web):
+  - Landing page for potential customers
+  - Coverage area check (kecamatan/kelurahan)
+  - Internet packages display with features
+  - Online registration form
+  - Admin-managed coverage areas & packages
+- **Internet Packages** management
+- **Coverage Areas** management (10 areas seeded)
+- **Registration System** for new customers
 
 ## Prioritized Backlog
-### P0 (Critical)
-- [ ] Real MikroTik API integration
-- [ ] Real OLT SSH/Telnet/SNMP integration
-- [ ] Midtrans payment gateway with actual keys
+### P0
+- Real MikroTik API integration (RouterOS API)
+- Real OLT SSH/Telnet/SNMP integration
+- Midtrans payment gateway activation
 
-### P1 (High)
-- [ ] WhatsApp notification integration
-- [ ] Telegram notification for admins
-- [ ] PPPoE management page
-- [ ] Invoice PDF generation/download
-- [ ] Auto-isolation cron job
-- [ ] Real-time WebSocket monitoring
+### P1
+- WhatsApp notification (H-3, H, isolir, payment)
+- WebSocket real-time PPPoE monitoring
+- Invoice PDF generation
+- Auto-isolation cron job
+- Registration approval workflow
 
-### P2 (Medium)
-- [ ] Deposit system for customers
-- [ ] Reseller management
-- [ ] Financial reports with Excel/PDF export
-- [ ] Backup system
-- [ ] IP conflict detection
-- [ ] Midnight login alerts
+### P2
+- Financial reports (Excel/PDF export)
+- Deposit system
+- Reseller management
+- IP conflict detection
+- Bandwidth graph per customer
 
-### P3 (Nice to have)
-- [ ] Multi-tenant isolation
-- [ ] External API for 3rd party
-- [ ] Uptime monitoring
-- [ ] KTP photo upload
-- [ ] Bandwidth graph per customer
+### P3
+- Multi-tenant isolation
+- External API
+- Uptime monitoring
+- KTP photo upload
