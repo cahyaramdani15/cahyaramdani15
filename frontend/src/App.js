@@ -128,16 +128,18 @@ function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/web" element={<PublicPage />} />
       <Route path="/dashboard" element={<ProtectedRoute><Layout><DashboardPage /></Layout></ProtectedRoute>} />
       <Route path="/customers" element={<ProtectedRoute roles={["super_admin", "admin_cabang"]}><Layout><CustomersPage /></Layout></ProtectedRoute>} />
+      <Route path="/pppoe" element={<ProtectedRoute roles={["super_admin", "admin_cabang", "teknisi"]}><Layout><PPPoEPage /></Layout></ProtectedRoute>} />
       <Route path="/routers" element={<ProtectedRoute roles={["super_admin", "admin_cabang", "teknisi"]}><Layout><RoutersPage /></Layout></ProtectedRoute>} />
       <Route path="/olts" element={<ProtectedRoute roles={["super_admin", "admin_cabang", "teknisi"]}><Layout><OLTsPage /></Layout></ProtectedRoute>} />
       <Route path="/billing" element={<ProtectedRoute roles={["super_admin", "admin_cabang"]}><Layout><BillingPage /></Layout></ProtectedRoute>} />
       <Route path="/payments" element={<ProtectedRoute roles={["super_admin", "admin_cabang"]}><Layout><PaymentsPage /></Layout></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute roles={["super_admin"]}><Layout><SettingsPage /></Layout></ProtectedRoute>} />
       <Route path="/portal" element={<ProtectedRoute roles={["pelanggan"]}><Layout><CustomerPortalPage /></Layout></ProtectedRoute>} />
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="/" element={<Navigate to="/web" replace />} />
+      <Route path="*" element={<Navigate to="/web" replace />} />
     </Routes>
   );
 }
