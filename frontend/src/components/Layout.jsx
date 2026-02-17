@@ -12,12 +12,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   LayoutDashboard, Users, Router, Radio, FileText, CreditCard,
   Settings, Bell, Sun, Moon, ChevronLeft, ChevronRight, Menu,
-  LogOut, User, Wifi, Shield, MonitorSpeaker, X
+  LogOut, User, Wifi, Shield, MonitorSpeaker, X, Globe, Network
 } from "lucide-react";
 
 const adminNav = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { path: "/customers", label: "Pelanggan", icon: Users, roles: ["super_admin", "admin_cabang"] },
+  { path: "/pppoe", label: "PPPoE", icon: Network, roles: ["super_admin", "admin_cabang", "teknisi"] },
   { path: "/routers", label: "MikroTik", icon: Router, roles: ["super_admin", "admin_cabang", "teknisi"] },
   { path: "/olts", label: "OLT / ONU", icon: Radio, roles: ["super_admin", "admin_cabang", "teknisi"] },
   { path: "/billing", label: "Tagihan", icon: FileText, roles: ["super_admin", "admin_cabang"] },
