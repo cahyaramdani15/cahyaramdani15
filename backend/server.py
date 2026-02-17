@@ -107,6 +107,8 @@ class CustomerCreate(BaseModel):
     due_date: int = 20
     branch_id: str
     notes: Optional[str] = None
+    connection_type: str = "ftth"
+    ap_name: Optional[str] = None
 
 class CustomerUpdate(BaseModel):
     name: Optional[str] = None
