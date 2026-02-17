@@ -1676,7 +1676,9 @@ async def seed_data():
     return {"message": "Database seeded successfully", "data": {
         "branches": len(branches), "users": len(users), "routers": len(routers),
         "olts": len(olts), "customers": len(customers), "invoices": len(invoices),
-        "payments": len(payments)
+        "payments": len(payments), "pppoe_profiles": len(pppoe_profiles),
+        "internet_packages": len(internet_packages), "coverage_areas": len(coverage_areas),
+        "onus": len(onus),
     }}
 
 # ==================== INCLUDE ALL ROUTERS ====================
