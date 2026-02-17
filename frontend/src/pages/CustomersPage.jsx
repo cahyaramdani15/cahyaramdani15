@@ -246,6 +246,22 @@ export default function CustomersPage() {
                 <Label>PPPoE Username</Label>
                 <Input value={form.pppoe_username} onChange={e => setForm({...form, pppoe_username: e.target.value})} className="rounded-sm" data-testid="input-pppoe" />
               </div>
+              <div className="space-y-2">
+                <Label>Tipe Koneksi</Label>
+                <Select value={form.connection_type} onValueChange={v => setForm({...form, connection_type: v})}>
+                  <SelectTrigger className="rounded-sm" data-testid="select-conn-type"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ftth">FTTH (ONU/ONT)</SelectItem>
+                    <SelectItem value="wireless">Wireless (AP)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {form.connection_type === "wireless" && (
+                <div className="space-y-2">
+                  <Label>Nama AP</Label>
+                  <Input value={form.ap_name} onChange={e => setForm({...form, ap_name: e.target.value})} className="rounded-sm" placeholder="AP-Ubiquiti-1" data-testid="input-ap-name" />
+                </div>
+              )}
             </div>
             <div className="flex justify-end gap-3 pt-4">
               <Button variant="outline" onClick={() => setDialogOpen(false)} className="rounded-sm" data-testid="cancel-btn">Batal</Button>
