@@ -14,6 +14,8 @@ import BillingPage from "@/pages/BillingPage";
 import PaymentsPage from "@/pages/PaymentsPage";
 import SettingsPage from "@/pages/SettingsPage";
 import CustomerPortalPage from "@/pages/CustomerPortalPage";
+import PPPoEPage from "@/pages/PPPoEPage";
+import PublicPage from "@/pages/PublicPage";
 import { Toaster } from "@/components/ui/sonner";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
