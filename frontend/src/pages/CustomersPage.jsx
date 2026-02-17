@@ -79,7 +79,7 @@ export default function CustomersPage() {
 
   const openEdit = (c) => {
     setEditItem(c);
-    setForm({ name: c.name, address: c.address, phone: c.phone, email: c.email || "", package_name: c.package_name, package_price: c.package_price, router_id: c.router_id || "", olt_id: c.olt_id || "", pppoe_username: c.pppoe_username || "", due_date: c.due_date || 20, branch_id: c.branch_id || "", notes: c.notes || "" });
+    setForm({ name: c.name, address: c.address, phone: c.phone, email: c.email || "", package_name: c.package_name, package_price: c.package_price, router_id: c.router_id || "", olt_id: c.olt_id || "", pppoe_username: c.pppoe_username || "", due_date: c.due_date || 20, branch_id: c.branch_id || "", notes: c.notes || "", connection_type: c.connection_type || "ftth", ap_name: c.ap_name || "" });
     setDialogOpen(true);
   };
 
