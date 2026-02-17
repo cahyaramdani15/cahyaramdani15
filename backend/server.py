@@ -791,6 +791,8 @@ async def create_customer(data: CustomerCreate, request: Request):
         "pppoe_username": data.pppoe_username,
         "status": "active", "due_date": data.due_date,
         "branch_id": data.branch_id, "notes": data.notes,
+        "connection_type": data.connection_type,
+        "ap_name": data.ap_name,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.customers.insert_one(doc)
