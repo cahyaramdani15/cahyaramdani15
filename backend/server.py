@@ -1668,6 +1668,10 @@ async def seed_data():
     await db.olts.create_index("olt_id", unique=True)
     await db.onus.create_index("onu_id")
     await db.activity_logs.create_index("timestamp")
+    await db.pppoe_profiles.create_index("profile_id")
+    await db.internet_packages.create_index("package_id")
+    await db.coverage_areas.create_index("area_id")
+    await db.registrations.create_index("registration_id")
     
     return {"message": "Database seeded successfully", "data": {
         "branches": len(branches), "users": len(users), "routers": len(routers),
