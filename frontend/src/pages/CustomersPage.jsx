@@ -138,10 +138,10 @@ export default function CustomersPage() {
             <TableBody>
               {loading ? (
                 [...Array(5)].map((_, i) => (
-                  <TableRow key={i}><TableCell colSpan={7}><div className="h-10 bg-muted/30 rounded animate-pulse" /></TableCell></TableRow>
+                  <TableRow key={i}><TableCell colSpan={8}><div className="h-10 bg-muted/30 rounded animate-pulse" /></TableCell></TableRow>
                 ))
               ) : filtered.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Tidak ada pelanggan ditemukan</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Tidak ada pelanggan ditemukan</TableCell></TableRow>
               ) : (
                 filtered.map((c) => (
                   <TableRow key={c.customer_id} className="hover:bg-muted/50 transition-colors" data-testid={`customer-row-${c.customer_id}`}>
