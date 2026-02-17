@@ -129,6 +129,7 @@ export default function CustomersPage() {
                 <TableHead className="text-xs uppercase tracking-wider font-medium">Nama</TableHead>
                 <TableHead className="text-xs uppercase tracking-wider font-medium hidden md:table-cell">Telepon</TableHead>
                 <TableHead className="text-xs uppercase tracking-wider font-medium hidden lg:table-cell">Paket</TableHead>
+                <TableHead className="text-xs uppercase tracking-wider font-medium hidden lg:table-cell">Koneksi</TableHead>
                 <TableHead className="text-xs uppercase tracking-wider font-medium">Harga</TableHead>
                 <TableHead className="text-xs uppercase tracking-wider font-medium">Status</TableHead>
                 <TableHead className="text-xs uppercase tracking-wider font-medium text-right">Aksi</TableHead>
