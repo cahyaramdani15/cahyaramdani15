@@ -130,6 +130,49 @@ class PPPoECreate(BaseModel):
     password: str
     profile: str = "default"
     service: str = "pppoe"
+    connection_type: str = "ftth"  # ftth (ONU) or wireless (AP)
+    onu_id: Optional[str] = None
+    ap_name: Optional[str] = None
+    ip_address: Optional[str] = None
+    mac_address: Optional[str] = None
+
+class PPPoEProfileCreate(BaseModel):
+    name: str
+    rate_limit: str
+    local_address: str = "10.10.10.1"
+    remote_address: str = "pppoe-pool"
+    dns_server: str = "8.8.8.8,8.8.4.4"
+    router_id: Optional[str] = None
+    description: Optional[str] = None
+
+class InternetPackageCreate(BaseModel):
+    name: str
+    speed_down: str
+    speed_up: str
+    price: float
+    description: Optional[str] = None
+    features: Optional[list] = []
+    is_active: bool = True
+    branch_id: Optional[str] = None
+
+class CoverageAreaCreate(BaseModel):
+    province: str = "Jawa Barat"
+    district: str
+    village: str
+    branch_id: str
+    status: str = "active"
+    description: Optional[str] = None
+
+class PublicRegistrationCreate(BaseModel):
+    name: str
+    phone: str
+    email: Optional[str] = None
+    address: str
+    district: str
+    village: str
+    package_id: str
+    connection_type: str = "ftth"
+    notes: Optional[str] = None
 
 class InvoiceCreate(BaseModel):
     customer_id: str
