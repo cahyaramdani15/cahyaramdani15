@@ -124,6 +124,8 @@ class CustomerUpdate(BaseModel):
     status: Optional[str] = None
     due_date: Optional[int] = None
     notes: Optional[str] = None
+    connection_type: Optional[str] = None
+    ap_name: Optional[str] = None
 
 class PPPoECreate(BaseModel):
     customer_id: str
