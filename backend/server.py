@@ -755,28 +755,82 @@ async def delete_customer(customer_id: str, request: Request):
     await log_activity(admin["user_id"], "delete_customer", f"Deleted customer {customer_id}", "customer", customer_id)
     return {"message": "Customer deleted"}
 
-# ==================== PPPOE ENDPOINTS ====================
+# ==================== PPPOE ENDPOINTS (ENHANCED) ====================
 
 @pppoe_router.get("")
-async def list_pppoe(request: Request):
+async def list_pppoe(request: Request, router_id: Optional[str] = None, status: Optional[str] = None, search: Optional[str] = None):
     user = await get_current_user(request)
-    query = {} if user["role"] in ["super_admin"] else {"branch_id": user.get("branch_id", "")}
-    # PPPoE doesn't have branch_id directly, filter through router
-    accounts = await db.pppoe_accounts.find({}, {"_id": 0}).to_list(1000)
+    query = {}
+    if router_id:
+        query["router_id"] = router_id
+    if status:
+        query["status"] = status
+    accounts = await db.pppoe_accounts.find(query, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    # Enrich with customer data
+    for acc in accounts:
+        if acc.get("customer_id"):
+            cust = await db.customers.find_one({"customer_id": acc["customer_id"]}, {"_id": 0, "name": 1, "phone": 1, "address": 1, "package_name": 1, "status": 1, "connection_type": 1})
+            acc["customer"] = cust or {}
+    if search:
+        accounts = [a for a in accounts if search.lower() in a.get("username", "").lower() or search.lower() in a.get("customer", {}).get("name", "").lower()]
     return accounts
+
+@pppoe_router.get("/active")
+async def list_active_pppoe(request: Request, router_id: Optional[str] = None):
+    """List currently active PPPoE sessions (mock data enriched from DB)"""
+    await get_current_user(request)
+    import random
+    query = {"status": "active"}
+    if router_id:
+        query["router_id"] = router_id
+    accounts = await db.pppoe_accounts.find(query, {"_id": 0}).to_list(5000)
+    active_sessions = []
+    for acc in accounts:
+        if random.random() > 0.3:  # ~70% are currently online
+            cust = await db.customers.find_one({"customer_id": acc.get("customer_id")}, {"_id": 0, "name": 1, "package_name": 1, "connection_type": 1})
+            active_sessions.append({
+                "pppoe_id": acc["pppoe_id"],
+                "username": acc["username"],
+                "customer_id": acc.get("customer_id"),
+                "customer_name": cust.get("name", "") if cust else "",
+                "package": cust.get("package_name", "") if cust else "",
+                "connection_type": acc.get("connection_type", cust.get("connection_type", "ftth") if cust else "ftth"),
+                "router_id": acc["router_id"],
+                "ip_address": f"10.{random.randint(0,3)}.{random.randint(1,254)}.{random.randint(1,254)}",
+                "mac_address": ":".join([f"{random.randint(0,255):02x}" for _ in range(6)]),
+                "uptime": f"{random.randint(0,168)}h {random.randint(0,59)}m",
+                "rx_rate": f"{random.uniform(0.1, 80):.1f} Mbps",
+                "tx_rate": f"{random.uniform(0.1, 40):.1f} Mbps",
+                "rx_bytes": f"{random.uniform(0.1, 50):.1f} GB",
+                "tx_bytes": f"{random.uniform(0.01, 20):.1f} GB",
+                "caller_id": ":".join([f"{random.randint(0,255):02x}" for _ in range(6)]),
+                "login_time": (datetime.now(timezone.utc) - timedelta(hours=random.randint(0, 168))).isoformat(),
+            })
+    return active_sessions
 
 @pppoe_router.post("")
 async def create_pppoe(data: PPPoECreate, request: Request):
     admin = await require_role(request, ["super_admin", "admin_cabang"])
+    # Check username uniqueness
+    existing = await db.pppoe_accounts.find_one({"username": data.username})
+    if existing:
+        raise HTTPException(status_code=400, detail="PPPoE username sudah digunakan")
     pppoe_id = f"pppoe_{uuid.uuid4().hex[:8]}"
     doc = {
         "pppoe_id": pppoe_id, "customer_id": data.customer_id,
         "router_id": data.router_id, "username": data.username,
         "password": data.password, "profile": data.profile,
         "service": data.service, "status": "active",
+        "connection_type": data.connection_type,
+        "onu_id": data.onu_id, "ap_name": data.ap_name,
+        "ip_address": data.ip_address, "mac_address": data.mac_address,
+        "last_login": None, "last_logout": None,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.pppoe_accounts.insert_one(doc)
+    # Also update customer's pppoe_username
+    if data.customer_id:
+        await db.customers.update_one({"customer_id": data.customer_id}, {"$set": {"pppoe_username": data.username, "connection_type": data.connection_type}})
     await log_activity(admin["user_id"], "create_pppoe", f"Created PPPoE {data.username}", "pppoe", pppoe_id)
     return {k: v for k, v in doc.items() if k != "_id"}
 
@@ -792,8 +846,253 @@ async def update_pppoe(pppoe_id: str, request: Request):
 @pppoe_router.delete("/{pppoe_id}")
 async def delete_pppoe(pppoe_id: str, request: Request):
     admin = await require_role(request, ["super_admin", "admin_cabang"])
+    acc = await db.pppoe_accounts.find_one({"pppoe_id": pppoe_id}, {"_id": 0})
     await db.pppoe_accounts.delete_one({"pppoe_id": pppoe_id})
+    if acc and acc.get("customer_id"):
+        await db.customers.update_one({"customer_id": acc["customer_id"]}, {"$set": {"pppoe_username": None}})
+    await log_activity(admin["user_id"], "delete_pppoe", f"Deleted PPPoE {pppoe_id}", "pppoe", pppoe_id)
     return {"message": "PPPoE deleted"}
+
+@pppoe_router.post("/{pppoe_id}/disconnect")
+async def disconnect_pppoe(pppoe_id: str, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang", "teknisi"])
+    acc = await db.pppoe_accounts.find_one({"pppoe_id": pppoe_id}, {"_id": 0})
+    if not acc:
+        raise HTTPException(status_code=404, detail="PPPoE not found")
+    # Mock disconnect - in real system would call MikroTik API
+    await db.pppoe_accounts.update_one({"pppoe_id": pppoe_id}, {"$set": {"last_logout": datetime.now(timezone.utc).isoformat()}})
+    await log_activity(admin["user_id"], "disconnect_pppoe", f"Disconnected PPPoE {acc.get('username')}", "pppoe", pppoe_id)
+    return {"message": f"PPPoE {acc.get('username')} disconnected successfully"}
+
+@pppoe_router.post("/{pppoe_id}/enable")
+async def enable_pppoe(pppoe_id: str, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang"])
+    acc = await db.pppoe_accounts.find_one({"pppoe_id": pppoe_id}, {"_id": 0})
+    if not acc:
+        raise HTTPException(status_code=404, detail="PPPoE not found")
+    await db.pppoe_accounts.update_one({"pppoe_id": pppoe_id}, {"$set": {"status": "active", "updated_at": datetime.now(timezone.utc).isoformat()}})
+    if acc.get("customer_id"):
+        await db.customers.update_one({"customer_id": acc["customer_id"]}, {"$set": {"status": "active"}})
+    await log_activity(admin["user_id"], "enable_pppoe", f"Enabled PPPoE {acc.get('username')}", "pppoe", pppoe_id)
+    return {"message": f"PPPoE {acc.get('username')} enabled"}
+
+@pppoe_router.post("/{pppoe_id}/disable")
+async def disable_pppoe(pppoe_id: str, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang"])
+    acc = await db.pppoe_accounts.find_one({"pppoe_id": pppoe_id}, {"_id": 0})
+    if not acc:
+        raise HTTPException(status_code=404, detail="PPPoE not found")
+    await db.pppoe_accounts.update_one({"pppoe_id": pppoe_id}, {"$set": {"status": "disabled", "updated_at": datetime.now(timezone.utc).isoformat()}})
+    await log_activity(admin["user_id"], "disable_pppoe", f"Disabled PPPoE {acc.get('username')}", "pppoe", pppoe_id)
+    return {"message": f"PPPoE {acc.get('username')} disabled"}
+
+@pppoe_router.post("/{pppoe_id}/change-profile")
+async def change_pppoe_profile(pppoe_id: str, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang"])
+    body = await request.json()
+    new_profile = body.get("profile")
+    if not new_profile:
+        raise HTTPException(status_code=400, detail="profile required")
+    acc = await db.pppoe_accounts.find_one({"pppoe_id": pppoe_id}, {"_id": 0})
+    if not acc:
+        raise HTTPException(status_code=404, detail="PPPoE not found")
+    old_profile = acc.get("profile", "")
+    await db.pppoe_accounts.update_one({"pppoe_id": pppoe_id}, {"$set": {"profile": new_profile, "updated_at": datetime.now(timezone.utc).isoformat()}})
+    await log_activity(admin["user_id"], "change_profile", f"Changed PPPoE {acc.get('username')} profile from {old_profile} to {new_profile}", "pppoe", pppoe_id)
+    return {"message": f"Profile changed to {new_profile}"}
+
+# ==================== PPPOE PROFILES ENDPOINTS ====================
+
+@pppoe_profiles_router.get("")
+async def list_pppoe_profiles(request: Request):
+    await get_current_user(request)
+    profiles = await db.pppoe_profiles.find({}, {"_id": 0}).to_list(100)
+    return profiles
+
+@pppoe_profiles_router.post("")
+async def create_pppoe_profile(data: PPPoEProfileCreate, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang"])
+    profile_id = f"prof_{uuid.uuid4().hex[:8]}"
+    doc = {
+        "profile_id": profile_id, "name": data.name, "rate_limit": data.rate_limit,
+        "local_address": data.local_address, "remote_address": data.remote_address,
+        "dns_server": data.dns_server, "router_id": data.router_id,
+        "description": data.description,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.pppoe_profiles.insert_one(doc)
+    await log_activity(admin["user_id"], "create_profile", f"Created PPPoE profile {data.name}", "profile", profile_id)
+    return {k: v for k, v in doc.items() if k != "_id"}
+
+@pppoe_profiles_router.put("/{profile_id}")
+async def update_pppoe_profile(profile_id: str, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang"])
+    body = await request.json()
+    body["updated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.pppoe_profiles.update_one({"profile_id": profile_id}, {"$set": body})
+    await log_activity(admin["user_id"], "update_profile", f"Updated profile {profile_id}", "profile", profile_id)
+    return await db.pppoe_profiles.find_one({"profile_id": profile_id}, {"_id": 0})
+
+@pppoe_profiles_router.delete("/{profile_id}")
+async def delete_pppoe_profile(profile_id: str, request: Request):
+    admin = await require_role(request, ["super_admin"])
+    await db.pppoe_profiles.delete_one({"profile_id": profile_id})
+    await log_activity(admin["user_id"], "delete_profile", f"Deleted profile {profile_id}")
+    return {"message": "Profile deleted"}
+
+# ==================== INTERNET PACKAGES ENDPOINTS ====================
+
+@packages_router.get("")
+async def list_packages(request: Request):
+    await get_current_user(request)
+    packages = await db.internet_packages.find({}, {"_id": 0}).sort("price", 1).to_list(100)
+    return packages
+
+@packages_router.post("")
+async def create_package(data: InternetPackageCreate, request: Request):
+    admin = await require_role(request, ["super_admin"])
+    pkg_id = f"pkg_{uuid.uuid4().hex[:8]}"
+    doc = {
+        "package_id": pkg_id, "name": data.name,
+        "speed_down": data.speed_down, "speed_up": data.speed_up,
+        "price": data.price, "description": data.description,
+        "features": data.features or [], "is_active": data.is_active,
+        "branch_id": data.branch_id,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.internet_packages.insert_one(doc)
+    await log_activity(admin["user_id"], "create_package", f"Created package {data.name}", "package", pkg_id)
+    return {k: v for k, v in doc.items() if k != "_id"}
+
+@packages_router.put("/{package_id}")
+async def update_package(package_id: str, request: Request):
+    admin = await require_role(request, ["super_admin"])
+    body = await request.json()
+    body["updated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.internet_packages.update_one({"package_id": package_id}, {"$set": body})
+    await log_activity(admin["user_id"], "update_package", f"Updated package {package_id}", "package", package_id)
+    return await db.internet_packages.find_one({"package_id": package_id}, {"_id": 0})
+
+@packages_router.delete("/{package_id}")
+async def delete_package(package_id: str, request: Request):
+    admin = await require_role(request, ["super_admin"])
+    await db.internet_packages.delete_one({"package_id": package_id})
+    return {"message": "Package deleted"}
+
+# ==================== COVERAGE AREA ENDPOINTS ====================
+
+@coverage_router.get("")
+async def list_coverage(request: Request):
+    await get_current_user(request)
+    areas = await db.coverage_areas.find({}, {"_id": 0}).sort("district", 1).to_list(500)
+    return areas
+
+@coverage_router.post("")
+async def create_coverage(data: CoverageAreaCreate, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang"])
+    area_id = f"area_{uuid.uuid4().hex[:8]}"
+    doc = {
+        "area_id": area_id, "province": data.province,
+        "district": data.district, "village": data.village,
+        "branch_id": data.branch_id, "status": data.status,
+        "description": data.description,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.coverage_areas.insert_one(doc)
+    await log_activity(admin["user_id"], "create_coverage", f"Added coverage {data.district}/{data.village}", "coverage", area_id)
+    return {k: v for k, v in doc.items() if k != "_id"}
+
+@coverage_router.put("/{area_id}")
+async def update_coverage(area_id: str, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang"])
+    body = await request.json()
+    body["updated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.coverage_areas.update_one({"area_id": area_id}, {"$set": body})
+    return await db.coverage_areas.find_one({"area_id": area_id}, {"_id": 0})
+
+@coverage_router.delete("/{area_id}")
+async def delete_coverage(area_id: str, request: Request):
+    admin = await require_role(request, ["super_admin"])
+    await db.coverage_areas.delete_one({"area_id": area_id})
+    return {"message": "Coverage area deleted"}
+
+# ==================== PUBLIC ENDPOINTS (NO AUTH) ====================
+
+@public_router.get("/packages")
+async def public_list_packages():
+    packages = await db.internet_packages.find({"is_active": True}, {"_id": 0}).sort("price", 1).to_list(100)
+    return packages
+
+@public_router.get("/coverage-areas")
+async def public_list_coverage():
+    areas = await db.coverage_areas.find({"status": "active"}, {"_id": 0}).sort("district", 1).to_list(500)
+    return areas
+
+@public_router.post("/check-coverage")
+async def public_check_coverage(request: Request):
+    body = await request.json()
+    district = body.get("district", "")
+    village = body.get("village", "")
+    query = {"status": "active"}
+    if district:
+        query["district"] = {"$regex": district, "$options": "i"}
+    if village:
+        query["village"] = {"$regex": village, "$options": "i"}
+    areas = await db.coverage_areas.find(query, {"_id": 0}).to_list(100)
+    if areas:
+        packages = await db.internet_packages.find({"is_active": True}, {"_id": 0}).sort("price", 1).to_list(100)
+        return {"covered": True, "areas": areas, "packages": packages}
+    return {"covered": False, "areas": [], "packages": []}
+
+@public_router.post("/register")
+async def public_register(data: PublicRegistrationCreate):
+    reg_id = f"REG-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+    # Check coverage
+    area = await db.coverage_areas.find_one({"district": {"$regex": data.district, "$options": "i"}, "village": {"$regex": data.village, "$options": "i"}, "status": "active"}, {"_id": 0})
+    pkg = await db.internet_packages.find_one({"package_id": data.package_id}, {"_id": 0})
+    doc = {
+        "registration_id": reg_id, "name": data.name, "phone": data.phone,
+        "email": data.email, "address": data.address,
+        "district": data.district, "village": data.village,
+        "package_id": data.package_id,
+        "package_name": pkg.get("name") if pkg else "",
+        "package_price": pkg.get("price") if pkg else 0,
+        "connection_type": data.connection_type,
+        "notes": data.notes,
+        "coverage_status": "covered" if area else "not_covered",
+        "branch_id": area.get("branch_id") if area else None,
+        "status": "pending",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.registrations.insert_one(doc)
+    # Create notification for admin
+    await db.notifications.insert_one({
+        "notification_id": f"notif_{uuid.uuid4().hex[:8]}",
+        "user_id": "all", "title": "Pendaftaran Baru",
+        "message": f"Pendaftaran baru dari {data.name} ({data.district}/{data.village}) - {pkg.get('name') if pkg else 'Unknown'}",
+        "type": "registration", "read": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return {"registration_id": reg_id, "status": "pending", "covered": bool(area), "message": "Pendaftaran berhasil! Tim kami akan menghubungi Anda dalam 1x24 jam."}
+
+@public_router.get("/registrations")
+async def list_registrations(request: Request, status: Optional[str] = None):
+    """Admin view registrations"""
+    await require_role(request, ["super_admin", "admin_cabang"])
+    query = {}
+    if status:
+        query["status"] = status
+    regs = await db.registrations.find(query, {"_id": 0}).sort("created_at", -1).to_list(500)
+    return regs
+
+@public_router.put("/registrations/{reg_id}")
+async def update_registration(reg_id: str, request: Request):
+    admin = await require_role(request, ["super_admin", "admin_cabang"])
+    body = await request.json()
+    body["updated_at"] = datetime.now(timezone.utc).isoformat()
+    await db.registrations.update_one({"registration_id": reg_id}, {"$set": body})
+    await log_activity(admin["user_id"], "update_registration", f"Updated registration {reg_id}", "registration", reg_id)
+    return await db.registrations.find_one({"registration_id": reg_id}, {"_id": 0})
 
 # ==================== INVOICES ENDPOINTS ====================
 
