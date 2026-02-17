@@ -154,6 +154,11 @@ export default function CustomersPage() {
                     </TableCell>
                     <TableCell className="hidden md:table-cell text-sm">{c.phone}</TableCell>
                     <TableCell className="hidden lg:table-cell text-sm">{c.package_name}</TableCell>
+                    <TableCell className="hidden lg:table-cell">
+                      <Badge variant="outline" className={`text-xs rounded-sm ${c.connection_type === "ftth" ? "bg-[#0057FF]/10 text-[#0057FF] border-[#0057FF]/30" : "bg-[#FF9500]/10 text-[#FF9500] border-[#FF9500]/30"}`}>
+                        {c.connection_type === "ftth" ? "FTTH" : "AP"}
+                      </Badge>
+                    </TableCell>
                     <TableCell className="text-sm font-mono">Rp {c.package_price?.toLocaleString("id-ID")}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className={`text-xs rounded-sm ${statusColors[c.status] || ""}`} data-testid={`status-${c.customer_id}`}>
